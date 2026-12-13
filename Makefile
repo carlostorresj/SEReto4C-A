@@ -31,7 +31,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map=$(TARGET).map
 
-OBJS := startup.o uart.o main.o
+OBJS := startup.o uart.o log.o main.o
 
 
 all: $(TARGET).elf $(TARGET).bin
@@ -41,7 +41,10 @@ startup.o: startup.S
 
 uart.o: uart.c
 	$(CC) $(CFLAGS) -c $< -o $@
-
+	
+log.o: log.c
+	$(CC) $(CFLAGS) -c $< -o $@
+	
 main.o: main.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
