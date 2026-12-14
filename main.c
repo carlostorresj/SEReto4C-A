@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include "lpc2378.h" 
 #include "uart.h"
+#include "log.h"
 
 volatile uint8_t flags;
 
@@ -103,8 +104,9 @@ int main(void)
     }
     else
         FIO2SET0 = (1u << 3);
-    if(myUart1.configured)
-        uart_print(&myUart1, "Reto 4, versión 1!\r\n");
+    // el log usará la UART1 que acabamos de configurar
+    log_init(&myUart1);
+    log_print(LOG_INFO, "Reto 4: sistema iniciado");
 
     EXTMODE |= (1u << 0);
     EXTPOLAR &= ~(1u << 0);
