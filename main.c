@@ -112,11 +112,12 @@ int main(void)
     EXTPOLAR &= ~(1u << 0);
     EXTINT = (1u << 0);
     VICIntSelect &= ~(1u << 14);
-    
+
     PCLKSEL0 &= ~(1u << 3);
     PCLKSEL0 |= (1u << 2);
     T0PR = 3999u;
-    T0MR0 = 5000;
+    // el timer cuenta milisegundos, 10000 ms = 10 s
+    T0MR0 = 10000;
     T0MCR = 3u;
     T0IR = 0xFFu;
     VICIntSelect &= ~(1u << 4);
@@ -132,15 +133,23 @@ int main(void)
     {
         uart_print(&myUart1, "me voy a dormir! \r\n");
         PCON |= (1u << 0);
-        if(flags)
+        // bit 0: se ha pulsado el boton EINT0
+        if(flags & (1u << 0))
         {
+            flags &= ~(1u << 0);
             counter++;
             FIO2CLR0 = ~counter; 
             FIO2SET0 = counter;
-            uart_print(&myUart1, "printing number: ");
+            log_print(LOG_INFO, "boton pulsado, contador incrementado");
+            uart_print(&myUart1, "contador: ");
             uart_print(&myUart1, uint8_tToString(counter));
             uart_print(&myUart1, "\r\n");
-            flags = 0;
+        }
+        // bit 1: han pasado 10 s sin pulsar el boton (NO toca el contador)
+        if(flags & (1u << 1))
+        {
+            flags &= ~(1u << 1);
+            log_print(LOG_ERROR, "tiempo expirado: no se ha pulsado el boton en 10 s");
         }
     }
     return 0;
