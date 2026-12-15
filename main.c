@@ -7,7 +7,8 @@ volatile uint8_t flags;
 
 const char* uint8_tToString(uint8_t number)
 {
-    static char sNumber[3];
+    // 3 cifras + el 0 final que marca el fin de la cadena
+    static char sNumber[4];
     if(number >= 100)
     {
         sNumber[0] = (number / 100) + '0';
@@ -18,6 +19,7 @@ const char* uint8_tToString(uint8_t number)
             sNumber[1] = '0'; 
         number %= 10;
         sNumber[2] = number + '0'; 
+        sNumber[3] = 0;
     }
     else if(number >= 10)
     {
@@ -131,7 +133,8 @@ int main(void)
     T0TCR = 1u;
     while(1)
     {
-        uart_print(&myUart1, "me voy a dormir! \r\n");
+        // modo idle: la CPU se para hasta la siguiente interrupcion
+        // (boton o timer) y asi gasta menos energia
         PCON |= (1u << 0);
         // bit 0: se ha pulsado el boton EINT0
         if(flags & (1u << 0))
@@ -144,6 +147,8 @@ int main(void)
             uart_print(&myUart1, "contador: ");
             uart_print(&myUart1, uint8_tToString(counter));
             uart_print(&myUart1, "\r\n");
+            if(counter == 255u)
+                log_print(LOG_WARNING, "contador al maximo (255), la siguiente pulsacion vuelve a 0");
         }
         // bit 1: han pasado 10 s sin pulsar el boton (NO toca el contador)
         if(flags & (1u << 1))
