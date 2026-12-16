@@ -135,7 +135,8 @@ int main(void)
     {
         // modo idle: la CPU se para hasta la siguiente interrupcion
         // (boton o timer) y asi gasta menos energia
-        PCON |= (1u << 0);
+        if(flags == 0)
+            PCON |= (1u << 0);
         // bit 0: se ha pulsado el boton EINT0
         if(flags & (1u << 0))
         {
