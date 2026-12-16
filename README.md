@@ -65,3 +65,32 @@ minicom -D /dev/ttyUSB0 -b 9600
 Copyright 2026 Joaquín Cuéllar <p22cupaj@uco.es>
 
 Este código está licenciado bajo Apache2, podéis hacer lo que queráis con él, es vuestro.
+
+# Solución del reto 4: log de eventos por UART
+
+## Qué hace ahora el programa
+
++ Al pulsar el botón EINT0 el contador binario de los LEDs sube 1 y por la UART sale `[INFO] boton pulsado, contador incrementado` y el valor del contador.
++ Si pasan 10 segundos sin pulsar el botón, el timer0 salta y sale `[ERROR] tiempo expirado: no se ha pulsado el boton en 10 s`. El timer ya no toca el contador.
++ Cada pulsación pone el timer a 0, así que los 10 s se cuentan desde la última pulsación.
++ Si el contador llega a 255 sale `[WARNING] contador al maximo (255), la siguiente pulsacion vuelve a 0`.
++ Entre evento y evento el micro se queda en modo idle (`PCON`) y gasta menos energía.
+
+## API de log (log.h / log.c)
+
+Usa la librería de UART que ya teníamos:
+```
+log_init(&myUart1);                    // qué UART usa el log
+log_print(LOG_INFO, "mensaje");        // [INFO] mensaje
+log_print(LOG_WARNING, "mensaje");     // [WARNING] mensaje
+log_print(LOG_ERROR, "mensaje");       // [ERROR] mensaje
+```
+
+## Explicación para el cliente
+
++ **Entorno de trabajo:** compilador `arm-none-eabi-gcc`, `make` para compilar, `openocd` para grabar la placa MCB2300 con `make flash`, y `minicom` a 9600 baudios para leer los mensajes. El código está en un repositorio de GitHub donde trabajamos los dos con `git pull` / `git push`.
++ **Búsqueda de información:** el manual de usuario del LPC2378 (timer0, interrupciones externas, VIC, UART y modos de energía) y las prácticas anteriores (UART, timer, depuración con GDB).
++ **Cómo lo hicimos:** primero creamos la librería de log encima de la UART, después la añadimos al `Makefile` y al programa, luego cambiamos el timer a 10 s y separamos qué hace el botón y qué hace el timer, y al final añadimos el aviso de desbordamiento y el modo de bajo consumo.
++ **Pruebas:** pulsar el botón y comprobar que los LEDs suben 1 y sale `[INFO]`; esperar 10 s sin tocar nada y comprobar que sale `[ERROR]` y los LEDs no cambian; pulsar justo antes de los 10 s y comprobar que el `[ERROR]` se retrasa.
++ **Tropiezos:** al configurar Git en Ubuntu nos encontramos con que GitHub ya no admite contraseña normal y tuvimos que generar un Personal Access Token y guardarlo con `credential.helper store`, además de un bloqueo temporal de `apt` por actualizaciones automáticas en segundo plano.
++ **Resultado:** el sistema avisa por la UART de cada evento con su nivel de importancia, y el timer sirve para detectar que nadie ha pulsado el botón.
